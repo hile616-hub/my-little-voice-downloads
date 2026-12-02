@@ -36,61 +36,66 @@ try{
   const evaluate=async(expression)=>{const r=await command("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description??r.exceptionDetails.text);return r.result.value;};
   await command("Page.enable");await command("Runtime.enable");
   async function navigate(path){await command("Page.navigate",{url:base+"/"+path});for(let i=0;i<100;i++){if(await evaluate("document.readyState==='complete' && location.href==="+JSON.stringify(base+"/"+path)))return;await pause(50);}throw Error("load timeout "+path);}
-  for(const l of guideLocales.filter(locale => locale.code !== "en")){
-    const file=guideFile(l.code);
-    await command("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:false});
+  const routes = guideLocales.map(locale => [locale.tag ?? locale.code, guideFile(locale.code)]);
+  const playUrl = "https://play.google.com/store/apps/details?id=org.mylittlevoice.aac";
+  const englishCopy = new Map();
+  for (const locale of guideLocales) {
+    const file = guideFile(locale.code);
+    await command("Emulation.setDeviceMetricsOverride", {width:375,height:812,deviceScaleFactor:1,mobile:false});
     await navigate(file);
-    const info=await evaluate(`(()=>{
-      const controls=[...document.querySelectorAll("button[data-site-target]")];
-      const ids=[...document.querySelectorAll("[id]")].map(x=>x.id);
-      return {lang:document.documentElement.lang,h1:document.querySelectorAll("h1").length,
-      menu:document.querySelectorAll(".language-options button").length,current:document.querySelectorAll(".language-options button[aria-current]").length,
-      alternate:[...document.querySelectorAll('link[rel="alternate"]')].map(a=>[a.hreflang, a.getAttribute("href").split("/").at(-1)]),
-      languageOptions:[...document.querySelectorAll(".language-options button")].map(a=>[a.lang, a.dataset.siteTarget]),
-      selected:document.querySelector(".language-options button[aria-current]")?.dataset.siteTarget,
-      direction:getComputedStyle(document.documentElement).direction,
-      canonical:document.querySelector('link[rel="canonical"]').href.split("/").at(-1),
-      privacy:controls.filter(a=>a.dataset.siteTarget.startsWith("privacy.html")).map(a=>a.dataset.siteTarget),
-      sections:controls.filter(a=>a.dataset.siteTarget.startsWith("#")).every(a=>document.getElementById(a.dataset.siteTarget.slice(1))),
-      links:[...document.querySelectorAll("a, area")].map(a=>[a.getAttribute("href"), !!a.closest("#join")]),
-      localTargets:controls.every(a=>!a.dataset.siteTarget.includes(":")&&!a.dataset.siteTarget.includes("/")),
-      width:document.documentElement.scrollWidth,viewport:innerWidth,
-      images:[...document.images].every(i=>i.complete&&i.naturalWidth>0),
-      notice:document.querySelector("[data-language-availability]")?.textContent,
-      languages:document.querySelectorAll("[data-language-availability] .languages span").length,
-      credits:controls.filter(a=>a.dataset.siteTarget.startsWith("voice-credits.html")).map(a=>a.dataset.siteTarget),
-      uniqueIds:ids.length===new Set(ids).size};
+    const info = await evaluate(`(() => {
+      const controls = [...document.querySelectorAll("button[data-site-target]")];
+      const ids = [...document.querySelectorAll("[id]")].map(node => node.id);
+      const copy = [...document.querySelectorAll("main h1, main h2, main h3, main p")].map(node => node.textContent.trim());
+      return {
+        lang: document.documentElement.lang,
+        direction: getComputedStyle(document.documentElement).direction,
+        headings: document.querySelectorAll("h1").length,
+        alternate: [...document.querySelectorAll('link[rel="alternate"]')].map(a => [a.hreflang, a.href.split("/").at(-1)]),
+        canonical: document.querySelector('link[rel="canonical"]').href.split("/").at(-1),
+        languageOptions: [...document.querySelectorAll(".language-options button")].map(button => [button.lang, button.dataset.siteTarget]),
+        selected: [...document.querySelectorAll(".language-options [aria-current=page]")].map(button => button.dataset.siteTarget),
+        privacy: controls.filter(node => node.dataset.siteTarget.startsWith("privacy.html")).map(node => node.dataset.siteTarget),
+        credits: controls.filter(node => node.dataset.siteTarget.startsWith("voice-credits.html")).map(node => node.dataset.siteTarget),
+        localTargets: controls.every(node => !node.dataset.siteTarget.startsWith("#") || document.getElementById(node.dataset.siteTarget.slice(1))),
+        uniqueIds: ids.length === new Set(ids).size,
+        links: [...document.querySelectorAll("a, area")].map(a => [a.href, !!a.closest("#join")]),
+        languages: document.querySelectorAll(".languages li").length,
+        steps: document.querySelectorAll(".guide-steps > li").length,
+        modes: document.querySelectorAll(".modes article").length,
+        copy,
+      };
     })()`);
-    check(info.lang===(l.tag??l.code),"language "+file);check(info.h1===1,"one heading "+file);
-    const routes = guideLocales.map(locale => [locale.tag ?? locale.code, guideFile(locale.code)]);
-    check(info.menu===guideLocales.length&&info.current===1&&info.selected===file,"language navigation "+file);
-    check(JSON.stringify(info.languageOptions)===JSON.stringify(routes),"language menu routes "+file);
-    check(JSON.stringify(info.alternate)===JSON.stringify([...routes, ["x-default", "app.html"]])&&info.canonical===file,"hreflang and canonical "+file);
-    check(info.direction===(l.code==="ar"?"rtl":"ltr"),"reading direction "+file);
-    check(info.privacy.length>=2&&info.privacy.every(x=>x==="privacy.html#"+l.code),"privacy chapter "+file);
-    check(info.sections&&info.uniqueIds,"local section targets "+file);
-    const testerLinks = [
-      "https://groups.google.com/g/my-little-voice-testers",
-      "https://play.google.com/apps/testing/org.mylittlevoice.aac",
-      "https://play.google.com/store/apps/details?id=org.mylittlevoice.aac",
-    ];
-    check(info.localTargets,"local navigation controls "+file);check(info.images,"images load "+file);
-    check(JSON.stringify(info.links)===JSON.stringify(testerLinks.map(url=>[url,true])),"only approved clickable testing links "+file);
-    check(info.notice.match(/\d+/g)?.join(",")==="33"&&info.languages===33,"availability disclosure "+file);
-    check(info.credits.length===1&&info.credits[0]==="voice-credits.html#"+l.code,"voice credits control "+file);
-    check(info.width<=info.viewport+1,"mobile overflow "+file+" "+JSON.stringify(info));
-    if(!locales.includes(l)||["hr","cs","da","nl","hu","pl","ro","sk","sl","de"].includes(l.code)){
-      for(const width of [320,768,1280]){
-        await command("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:false});
-        await pause(20);
-        check(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),"layout "+file+" at "+width);
-        await evaluate("document.querySelector('.language-menu').open=true");
-        check(await evaluate("document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector('.language-options').getBoundingClientRect().left>=-1 && document.querySelector('.language-options').getBoundingClientRect().right<=innerWidth+1"),"menu layout "+file+" at "+width);
-        await evaluate("document.querySelector('.language-menu').open=false");
-      }
+    check(info.lang === (locale.tag ?? locale.code) && info.headings === 1, "language and heading " + file);
+    check(info.direction === (locale.code === "ar" ? "rtl" : "ltr"), "reading direction " + file);
+    check(JSON.stringify(info.languageOptions) === JSON.stringify(routes) && info.selected.join() === file, "language menu " + file);
+    check(JSON.stringify(info.alternate) === JSON.stringify([...routes, ["x-default", "app.html"]]) && info.canonical === file, "alternate URLs " + file);
+    check(info.privacy.length === 2 && info.privacy.every(target => target === "privacy.html#" + locale.code), "privacy chapter " + file);
+    check(info.credits.join() === "voice-credits.html#" + locale.code, "voice credits chapter " + file);
+    check(info.localTargets && info.uniqueIds, "section navigation " + file);
+    check(JSON.stringify(info.links) === JSON.stringify([[playUrl, true]]), "public Play link " + file);
+    check(info.languages === 33 && info.steps === 3 && info.modes === 4, "launch guide coverage " + file);
+    if (locale.code === "en") info.copy.forEach((value, index) => englishCopy.set(index, value));
+    else check(info.copy.every((value, index) => value && value !== englishCopy.get(index)), "translated guide copy " + file);
+    for (const width of [320,375,768,1280]) {
+      await command("Emulation.setDeviceMetricsOverride", {width,height:900,deviceScaleFactor:1,mobile:false});
+      check(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "page layout " + file + " at " + width);
+      await evaluate("document.querySelector('.language-menu').open = true");
+      check(await evaluate(`(() => {
+        const menu = document.querySelector(".language-options").getBoundingClientRect();
+        return menu.left >= -1 && menu.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+      })()`), "menu layout " + file + " at " + width);
+      await evaluate("document.querySelector('.language-menu').open = false");
     }
   }
-  await command("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:false});
+  await navigate("app.html");
+  await evaluate(`(() => {
+    document.querySelector(".language-menu summary").click();
+    document.querySelector('.language-options button[lang="ar"]').click();
+  })()`);
+  for (let i = 0; i < 100 && !await evaluate('location.pathname === "/app-ar.html" && document.readyState === "complete"'); i++) await pause(50);
+  check(await evaluate('location.pathname === "/app-ar.html" && document.documentElement.dir === "rtl"'), "language picker opens the Arabic page");
+  await command("Emulation.setDeviceMetricsOverride", {width:375,height:812,deviceScaleFactor:1,mobile:false});
   const chooseDocumentLanguage = async (code) => {
     await evaluate(`(() => {
       const picker = document.getElementById("document-language");
