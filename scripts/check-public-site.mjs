@@ -165,11 +165,12 @@ try{
     })()`), "full picture board fits its illustration at " + width);
   }
   check(await evaluate(`(() => {
-    const play = document.querySelector(".play-button");
-    return play.disabled && !!document.getElementById(play.getAttribute("aria-describedby"))
-      && !document.querySelector("a, area")
+    const play = document.querySelector("#join a.play-button");
+    const links = document.querySelectorAll("a, area");
+    return play?.href === "https://play.google.com/store/apps/details?id=org.mylittlevoice.aac"
+      && links.length === 1 && links[0] === play
       && document.querySelectorAll(".modes article").length === 4;
-  })()`), "launch button is disabled and the four modes are present");
+  })()`), "launch links to the public Play listing and presents the four modes");
   await evaluate(`document.querySelector('.primary[data-site-target="#start"]').click()`);
   check(await evaluate('location.hash === "#start" && document.activeElement.id === "start" && document.querySelectorAll(".guide-steps > li").length === 3'), "first-board walkthrough opens and receives focus");
   await evaluate('document.querySelector(".guide-detail summary").click()');

@@ -47,7 +47,8 @@ p strong { color: var(--ink); font-weight: 650; }
 .primary, .play-button { min-height: 3.15rem; border-radius: .8rem; }
 .primary { padding: .75rem 1.28rem; border: 1px solid var(--ink); color: white; background: var(--ink); font-weight: 650; }
 .primary:hover { background: #245951; }
-.play-button { display: grid; place-content: center; padding: .36rem 1.3rem; border: 1px solid #c7d1c9; color: #51605b; background: #eff2e9; line-height: 1.16; text-align: left; }
+.play-button { display: grid; place-content: center; padding: .36rem 1.3rem; border: 1px solid #c7d1c9; color: var(--ink); background: #eff2e9; line-height: 1.16; text-align: left; text-decoration: none; }
+.play-button:hover { background: #e2eadc; }
 .play-button span { font-size: .96rem; font-weight: 700; }
 .play-button small { font-size: .75rem; margin-top: .15rem; }
 figure { min-width: 0; }
