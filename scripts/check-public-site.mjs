@@ -59,7 +59,9 @@ try{
         credits: controls.filter(node => node.dataset.siteTarget.startsWith("voice-credits.html")).map(node => node.dataset.siteTarget),
         localTargets: controls.every(node => !node.dataset.siteTarget.startsWith("#") || document.getElementById(node.dataset.siteTarget.slice(1))),
         uniqueIds: ids.length === new Set(ids).size,
-        links: [...document.querySelectorAll("a, area")].map(a => [a.href, !!a.closest("#join")]),
+        links: [...document.querySelectorAll("a, area")].filter(a => !a.closest(".languages")).map(a => [a.href, !!a.closest("#join")]),
+        languageLinks: [...document.querySelectorAll(".languages a")].map(a => [a.hreflang, a.getAttribute("href")]),
+        selectedLanguageLink: document.querySelector(".languages [aria-current=page]")?.getAttribute("href"),
         languages: document.querySelectorAll(".languages li").length,
         steps: document.querySelectorAll(".guide-steps > li").length,
         modes: document.querySelectorAll(".modes article").length,
@@ -74,12 +76,17 @@ try{
     check(info.credits.join() === "voice-credits.html#" + locale.code, "voice credits chapter " + file);
     check(info.localTargets && info.uniqueIds, "section navigation " + file);
     check(JSON.stringify(info.links) === JSON.stringify([[playUrl, true]]), "public Play link " + file);
+    check(JSON.stringify(info.languageLinks) === JSON.stringify(routes) && info.selectedLanguageLink === file, "supported language links " + file);
     check(info.languages === 33 && info.steps === 3 && info.modes === 4, "launch guide coverage " + file);
     if (locale.code === "en") info.copy.forEach((value, index) => englishCopy.set(index, value));
     else check(info.copy.every((value, index) => value && value !== englishCopy.get(index)), "translated guide copy " + file);
     for (const width of [320,375,768,1280]) {
       await command("Emulation.setDeviceMetricsOverride", {width,height:900,deviceScaleFactor:1,mobile:false});
       check(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "page layout " + file + " at " + width);
+      check(await evaluate(`(() => {
+        const summary = document.querySelector(".language-menu summary");
+        return summary.getBoundingClientRect().height >= 44 && getComputedStyle(summary, "::before").backgroundImage.includes("data:image/svg+xml");
+      })()`), "globe and language control size " + file + " at " + width);
       await evaluate("document.querySelector('.language-menu').open = true");
       check(await evaluate(`(() => {
         const menu = document.querySelector(".language-options").getBoundingClientRect();
@@ -171,7 +178,7 @@ try{
   }
   check(await evaluate(`(() => {
     const play = document.querySelector("#join a.play-button");
-    const links = document.querySelectorAll("a, area");
+    const links = [...document.querySelectorAll("a, area")].filter(a => !a.closest(".languages"));
     return play?.href === "https://play.google.com/store/apps/details?id=org.mylittlevoice.aac"
       && links.length === 1 && links[0] === play
       && document.querySelectorAll(".modes article").length === 4;
@@ -184,6 +191,10 @@ try{
   check(await evaluate('location.hash === "#features" && document.activeElement.id === "features"'), "launch section control and focus work");
   await evaluate('document.querySelector(".languages-details summary").click()');
   check(await evaluate('document.querySelector(".languages-details").open && document.querySelectorAll(".languages li").length === 33'), "33 supported languages are revealed");
+  await evaluate(`document.querySelector('.languages a[hreflang="fi"]').click()`);
+  for (let i = 0; i < 100 && !await evaluate('location.pathname === "/app-fi.html" && document.readyState === "complete"'); i++) await pause(50);
+  check(await evaluate('location.pathname === "/app-fi.html" && document.documentElement.lang === "fi"'), "supported language link opens the Finnish page");
+  await navigate("app.html");
   await evaluate('document.querySelector(".routine-figure").scrollIntoView()');
   for (let i = 0; i < 100 && !await evaluate('[...document.images].every(img => img.complete && img.naturalWidth > 0)'); i++) await pause(50);
   check(await evaluate('[...document.images].every(img => img.complete && img.naturalWidth > 0)'), "launch screenshots load");
