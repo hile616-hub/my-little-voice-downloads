@@ -159,7 +159,10 @@ try{
   const notices = await evaluate(`[...document.querySelectorAll("details pre[data-notice]")].map(
     (notice) => [notice.dataset.notice, notice.textContent]
   )`);
-  check(notices.length === 7 && new Set(notices.map(([filename]) => filename)).size === 7, "original licence notices available");
+  const noticeFiles = new Set(notices.map(([filename]) => filename));
+  check(notices.length === 9 && noticeFiles.size === 9
+    && noticeFiles.has("ONNXRuntime-1.24.3-MIT.txt")
+    && noticeFiles.has("ONNXRuntime-1.24.3-THIRD-PARTY.txt"), "original licence notices available");
   for (const [filename, content] of notices) {
     const original = (await readFile(join(root, "notices", filename), "utf8")).replace(/\r\n/g, "\n");
     check(content === original, "verbatim original notice " + filename);
