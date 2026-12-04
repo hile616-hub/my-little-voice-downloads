@@ -80,6 +80,12 @@ try{
     check(info.languages === 33 && info.steps === 3 && info.modes === 4, "launch guide coverage " + file);
     if (locale.code === "en") info.copy.forEach((value, index) => englishCopy.set(index, value));
     else check(info.copy.every((value, index) => value && value !== englishCopy.get(index)), "translated guide copy " + file);
+    if (locale.code === "fi") {
+      check(await evaluate(`(() => {
+        const advice = document.querySelector(".guide-steps > li:first-child p").textContent;
+        return advice.includes("Lopeta") && advice.includes("Auta minua") && !advice.includes("Käytä sitä");
+      })()`), "Finnish first-board guide offers Stop and Help me");
+    }
     for (const width of [320,375,768,1280]) {
       await command("Emulation.setDeviceMetricsOverride", {width,height:900,deviceScaleFactor:1,mobile:false});
       check(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "page layout " + file + " at " + width);
