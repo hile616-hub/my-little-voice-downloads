@@ -118,8 +118,12 @@ body:has(dialog[open]) { overflow: hidden; }
   .tablet { border-width: 2px; }
   .wrap { width: 92%; }
   footer { gap: 12px; }
-  nav { flex-wrap: wrap; padding-block: 16px 0; gap: 0; }
-  .links { order: 3; width: 100%; justify-content: space-between; }
+  nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-block: 16px 0; gap: 0 6px; position: relative; }
+  .brand { white-space: normal; text-align: start; width: fit-content; max-width: 100%; }
+  .brand img { flex: none; }
+  .language-menu { position: static; justify-self: end; }
+  .language-options { max-width: 100%; }
+  .links { grid-row: 2; grid-column: 1 / -1; width: 100%; justify-content: space-between; }
   .language-menu > summary { max-width: 36vw; padding: 6px 8px; font-size: 14px; gap: 5px; }
 }
 @media (max-width: 620px) {
@@ -137,6 +141,7 @@ body:has(dialog[open]) { overflow: hidden; }
   footer button { text-align: start; }
 }
 @media (max-width: 420px) {
+  .brand { font-size: clamp(16px, 5vw, 18px); }
   .language-menu > summary { max-width: 35vw; }
   .language-menu > summary::after { display: none; }
 }
