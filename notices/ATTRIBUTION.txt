@@ -1,0 +1,31 @@
+Thai voice and pronunciation credits
+
+MakHam Paradee INT8
+PyThaiNLP and Wannaphong Phatthiyaphaibun. The publisher distributes the
+unmodified paradee_thai_int8.onnx weights under Apache License 2.0.
+The model's vocabulary comes from its accompanying config.json.
+https://huggingface.co/pythainlp/MakHamTTS/tree/cd812941e8848bffe0dcc9182720ba7cc8ddd13e/paradee_thai
+
+FastThaiG2P
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+The upstream project provides Apache License 2.0 and a NOTICE. Both are
+included here. Its merged pronunciation dictionary contains generated
+and manually corrected pronunciations, and material extracted by
+Kaikki.org from English Wiktionary.
+https://github.com/awslabs/FastThaiG2P/tree/c41fa9006869dd3f7b8fc861de16388e89d8ad0c
+
+Thai pronunciation table
+Attribution to English Wiktionary contributors, Kaikki.org (Wiktextract),
+FastThaiG2P contributors, and My Little Voice contributors for local edits.
+My Little Voice selects Thai-script entries, adds or corrects AAC wording,
+and converts IPA, syllable breaks and tones to the model's token IDs. The
+adapted pronunciation dataset, including thai.bin and its readable source
+inside the voice archive, is provided under Creative Commons
+Attribution-ShareAlike 4.0 International. The voice archive includes word,
+IPA and source information. For each Wiktionary word, its contributors
+and revision history are available by replacing WORD in this address
+with that word:
+https://en.wiktionary.org/w/index.php?title=WORD&action=history
+https://kaikki.org/dictionary/Thai/
+https://creativecommons.org/licenses/by-sa/4.0/
+The complete licence is included in CC-BY-SA-4.0.txt.

@@ -6,8 +6,42 @@ import { spawn } from "node:child_process";
 import { setTimeout as pause } from "node:timers/promises";
 import assert from "node:assert/strict";
 const root=resolve(process.argv[2]);
-const locales=[{"code":"en","name":"English"},{"code":"et","name":"Eesti"},{"code":"fi","name":"Suomi"},{"code":"ru","name":"???????"},{"code":"es","name":"Espa�ol"},{"code":"pt","name":"Portugu�s (Brasil)","tag":"pt-BR"},{"code":"fr","name":"Fran�ais"},{"code":"de","name":"Deutsch"},{"code":"it","name":"Italiano"},{"code":"lv","name":"Latviesu"},{"code":"hi","name":"??????"},{"code":"vi","name":"Ti?ng Vi?t"},{"code":"id","name":"Bahasa Indonesia"},{"code":"lt","name":"Lietuviu"},{"code":"tr","name":"T�rk�e"},{"code":"sv","name":"Svenska"},{"code":"hr","name":"Hrvatski"},{"code":"cs","name":"Cestina"},{"code":"da","name":"Dansk"},{"code":"nl","name":"Nederlands"},{"code":"hu","name":"Magyar"},{"code":"pl","name":"Polski"},{"code":"ro","name":"Rom�na"},{"code":"sk","name":"Slovencina"},{"code":"sl","name":"Slovenscina"}];
-const guideLocales = [...locales, ...[{"code":"pt-PT","name":"Português (Portugal)"},{"code":"bg","name":"Български"},{"code":"uk","name":"Українська"},{"code":"el","name":"Ελληνικά"},{"code":"zh-Hans","name":"简体中文"},{"code":"ar","name":"العربية"},{"code":"ja","name":"日本語"},{"code":"ko","name":"한국어"}]];
+const guideLocales = [
+  {"code": "en", "tag": "en", "play": "en-US"},
+  {"code": "et", "tag": "et", "play": "et"},
+  {"code": "fi", "tag": "fi", "play": "fi-FI"},
+  {"code": "ru", "tag": "ru", "play": "ru-RU"},
+  {"code": "es", "tag": "es", "play": "es-ES"},
+  {"code": "pt", "tag": "pt-BR", "play": "pt-BR"},
+  {"code": "fr", "tag": "fr", "play": "fr-FR"},
+  {"code": "de", "tag": "de", "play": "de-DE"},
+  {"code": "it", "tag": "it", "play": "it-IT"},
+  {"code": "lv", "tag": "lv", "play": "lv"},
+  {"code": "hi", "tag": "hi", "play": "hi-IN"},
+  {"code": "vi", "tag": "vi", "play": "vi"},
+  {"code": "id", "tag": "id", "play": "id"},
+  {"code": "lt", "tag": "lt", "play": "lt"},
+  {"code": "tr", "tag": "tr", "play": "tr-TR"},
+  {"code": "sv", "tag": "sv", "play": "sv-SE"},
+  {"code": "hr", "tag": "hr", "play": "hr"},
+  {"code": "cs", "tag": "cs", "play": "cs-CZ"},
+  {"code": "da", "tag": "da", "play": "da-DK"},
+  {"code": "nl", "tag": "nl", "play": "nl-NL"},
+  {"code": "hu", "tag": "hu", "play": "hu-HU"},
+  {"code": "pl", "tag": "pl", "play": "pl-PL"},
+  {"code": "ro", "tag": "ro", "play": "ro"},
+  {"code": "sk", "tag": "sk", "play": "sk"},
+  {"code": "sl", "tag": "sl", "play": "sl"},
+  {"code": "pt-PT", "tag": "pt-PT", "play": "pt-PT"},
+  {"code": "bg", "tag": "bg", "play": "bg"},
+  {"code": "uk", "tag": "uk", "play": "uk"},
+  {"code": "el", "tag": "el", "play": "el-GR"},
+  {"code": "zh-Hans", "tag": "zh-Hans", "play": "zh-CN"},
+  {"code": "ar", "tag": "ar", "play": "ar"},
+  {"code": "ja", "tag": "ja", "play": "ja-JP"},
+  {"code": "ko", "tag": "ko", "play": "ko-KR"},
+  {"code": "th", "tag": "th", "play": "th"}
+];
 const privacyLocales = guideLocales;
 const guideFile = (code) => code === "en" ? "app.html" : "app-" + code.toLowerCase() + ".html";
 const server=createServer(async(req,res)=>{
@@ -46,7 +80,7 @@ try{
     const info = await evaluate(`(() => {
       const controls = [...document.querySelectorAll("button[data-site-target]")];
       const ids = [...document.querySelectorAll("[id]")].map(node => node.id);
-      const copy = [...document.querySelectorAll("main h1, main h2, main h3, main p")].map(node => node.textContent.trim());
+      const copy = [...document.querySelectorAll("h1, main h2, main h3, main p")].map(node => node.textContent.trim());
       return {
         lang: document.documentElement.lang,
         direction: getComputedStyle(document.documentElement).direction,
@@ -64,7 +98,7 @@ try{
         selectedLanguageLink: document.querySelector(".languages [aria-current=page]")?.getAttribute("href"),
         languages: document.querySelectorAll(".languages li").length,
         steps: document.querySelectorAll(".guide-steps > li").length,
-        modes: document.querySelectorAll(".modes article").length,
+        modes: document.querySelectorAll(".modes button").length,
         copy,
       };
     })()`);
@@ -72,14 +106,71 @@ try{
     check(info.direction === (locale.code === "ar" ? "rtl" : "ltr"), "reading direction " + file);
     check(JSON.stringify(info.languageOptions) === JSON.stringify(routes) && info.selected.join() === file, "language menu " + file);
     check(JSON.stringify(info.alternate) === JSON.stringify([...routes, ["x-default", "app.html"]]) && info.canonical === file, "alternate URLs " + file);
-    check(info.privacy.length === 2 && info.privacy.every(target => target === "privacy.html#" + locale.code), "privacy chapter " + file);
+    check(info.privacy.length === 1 && info.privacy.every(target => target === "privacy.html#" + locale.code), "privacy chapter " + file);
     check(info.credits.join() === "voice-credits.html#" + locale.code, "voice credits chapter " + file);
     check(info.localTargets && info.uniqueIds, "section navigation " + file);
     check(JSON.stringify(info.links) === JSON.stringify([[playUrl, true]]), "public Play link " + file);
     check(JSON.stringify(info.languageLinks) === JSON.stringify(routes) && info.selectedLanguageLink === file, "supported language links " + file);
-    check(info.languages === 33 && info.steps === 3 && info.modes === 4, "launch guide coverage " + file);
+    check(info.languages === 34 && info.steps === 3 && info.modes === 4, "launch guide coverage " + file);
     if (locale.code === "en") info.copy.forEach((value, index) => englishCopy.set(index, value));
     else check(info.copy.every((value, index) => value && value !== englishCopy.get(index)), "translated guide copy " + file);
+    const interactions = await evaluate(`(async () => {
+      const row = [...document.querySelectorAll(".row button")];
+      const output = document.querySelector("output");
+      const reset = document.querySelector(".clear");
+      const initial = output.textContent;
+      const examples = new Set();
+      let valid = row.length === 5 && initial.length > 0;
+      for (const q of row.slice(0, 2)) {
+        for (const noun of row.slice(2)) {
+          reset.click();
+          noun.click();
+          q.click();
+          const phrase = output.textContent;
+          examples.add(phrase);
+          reset.click();
+          valid &&= output.textContent === initial;
+          q.click();
+          noun.click();
+          valid &&= output.textContent === phrase && phrase.length > 1
+            && row.filter(button => button.getAttribute("aria-pressed") === "true").length === 2;
+          if (q === row[0] && noun === row[2]) valid &&= phrase === document.querySelector("#try h2").textContent;
+        }
+      }
+      reset.click();
+      const modes = [...document.querySelectorAll(".modes button")];
+      const viewer = document.querySelector("dialog");
+      const screens = [];
+      let captions = true, zoom = true;
+      for (const mode of modes) {
+        mode.click();
+        const img = document.querySelector("#ways img");
+        img.loading = "eager";
+        await img.decode();
+        screens.push(img.getAttribute("src"));
+        captions &&= img.alt === document.getElementById("caption").textContent && !!img.alt
+          && mode.getAttribute("aria-pressed") === "true";
+        img.closest("button").click();
+        const large = viewer.querySelector("img");
+        await large.decode();
+        zoom &&= viewer.open && large.src === img.src && large.naturalWidth > 0;
+        viewer.querySelector("button").click();
+        zoom &&= !viewer.open;
+      }
+      modes[1].click();
+      const hero = document.querySelector(".hero-stage img");
+      const routine = document.querySelector("#day img");
+      screens.push(routine.getAttribute("src"));
+      await Promise.all([...document.querySelectorAll("img[src]")].map(img => {
+        img.loading = "eager";
+        return img.decode();
+      }));
+      return {valid, count: examples.size, captions, zoom, screens, hero: hero.getAttribute("src")};
+    })()`);
+    check(interactions.valid && interactions.count === 6, "six demo messages in both tap orders " + file);
+    check(interactions.captions && interactions.zoom, "captions and enlarged screens " + file);
+    const expected = [1,2,3,4,5].map(i => "website-assets/" + locale.play + "/" + i + ".webp");
+    check(interactions.hero === expected[0] && JSON.stringify(interactions.screens) === JSON.stringify(expected), "localized Play screens " + file);
     if (locale.code === "fi") {
       check(await evaluate(`(() => {
         const advice = document.querySelector(".guide-steps > li:first-child p").textContent;
@@ -158,7 +249,7 @@ try{
           check(chapter.text.includes(address), "plain privacy address " + locale.code + " " + address);
         }
       } else {
-        check(chapter.headings >= 4 && !chapter.text.includes("github.com/"), "voice credits " + locale.code);
+        check(chapter.headings >= 5 && chapter.text.includes("MakHam Paradee") && !chapter.text.includes("github.com/"), "voice credits " + locale.code);
       }
     }
   }
@@ -166,9 +257,10 @@ try{
     (notice) => [notice.dataset.notice, notice.textContent]
   )`);
   const noticeFiles = new Set(notices.map(([filename]) => filename));
-  check(notices.length === 9 && noticeFiles.size === 9
-    && noticeFiles.has("ONNXRuntime-1.24.3-MIT.txt")
-    && noticeFiles.has("ONNXRuntime-1.24.3-THIRD-PARTY.txt"), "original licence notices available");
+  check(notices.length === 12 && noticeFiles.size === 12
+    && noticeFiles.has("FastThaiG2P-NOTICE.txt") && noticeFiles.has("CC-BY-SA-4.0.txt")
+    && noticeFiles.has("ONNXRuntime-1.32.0-MIT.txt")
+    && await evaluate('document.querySelector("#runtime-notices").textContent.includes("ONNX Runtime Android 1.32.0")'), "original licence notices available");
   for (const [filename, content] of notices) {
     const original = (await readFile(join(root, "notices", filename), "utf8")).replace(/\r\n/g, "\n");
     check(content === original, "verbatim original notice " + filename);
@@ -180,7 +272,7 @@ try{
     await command("Emulation.setDeviceMetricsOverride", {width, height: 900, deviceScaleFactor: 1, mobile: false});
     check(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), "launch layout at " + width);
     check(await evaluate(`(() => {
-      const image = document.querySelector(".hero-screen").getBoundingClientRect();
+      const image = document.querySelector(".hero-stage img").getBoundingClientRect();
       const stage = document.querySelector(".hero-stage").getBoundingClientRect();
       return image.top >= stage.top && image.bottom <= stage.bottom && image.left >= stage.left && image.right <= stage.right;
     })()`), "full picture board fits its illustration at " + width);
@@ -190,23 +282,23 @@ try{
     const links = [...document.querySelectorAll("a, area")].filter(a => !a.closest(".languages"));
     return play?.href === "https://play.google.com/store/apps/details?id=org.mylittlevoice.aac"
       && links.length === 1 && links[0] === play
-      && document.querySelectorAll(".modes article").length === 4;
+      && document.querySelectorAll(".modes button").length === 4;
   })()`), "launch links to the public Play listing and presents the four modes");
-  await evaluate(`document.querySelector('.primary[data-site-target="#start"]').click()`);
+  await evaluate(`document.querySelector('button[data-site-target="#start"]').click()`);
   check(await evaluate('location.hash === "#start" && document.activeElement.id === "start" && document.querySelectorAll(".guide-steps > li").length === 3'), "first-board walkthrough opens and receives focus");
   await evaluate('document.querySelector(".guide-detail summary").click()');
-  check(await evaluate('document.querySelector(".guide-detail").open && document.querySelector(".guide-detail").textContent.includes("Words to speak")'), "personalisation instructions expand");
-  await evaluate(`document.querySelector('button[data-site-target="#features"]').click()`);
-  check(await evaluate('location.hash === "#features" && document.activeElement.id === "features"'), "launch section control and focus work");
+  check(await evaluate('document.querySelector(".guide-detail").open && document.querySelector(".guide-detail").textContent.includes("Import personal photo")'), "personalisation instructions expand");
+  await evaluate(`document.querySelector('button[data-site-target="#ways"]').click()`);
+  check(await evaluate('location.hash === "#ways" && document.activeElement.id === "ways"'), "launch section control and focus work");
   await evaluate('document.querySelector(".languages-details summary").click()');
-  check(await evaluate('document.querySelector(".languages-details").open && document.querySelectorAll(".languages li").length === 33'), "33 supported languages are revealed");
+  check(await evaluate('document.querySelector(".languages-details").open && document.querySelectorAll(".languages li").length === 34'), "34 supported languages are revealed");
   await evaluate(`document.querySelector('.languages a[hreflang="fi"]').click()`);
   for (let i = 0; i < 100 && !await evaluate('location.pathname === "/app-fi.html" && document.readyState === "complete"'); i++) await pause(50);
   check(await evaluate('location.pathname === "/app-fi.html" && document.documentElement.lang === "fi"'), "supported language link opens the Finnish page");
   await navigate("app.html");
   await evaluate('document.querySelector(".routine-figure").scrollIntoView()');
-  for (let i = 0; i < 100 && !await evaluate('[...document.images].every(img => img.complete && img.naturalWidth > 0)'); i++) await pause(50);
-  check(await evaluate('[...document.images].every(img => img.complete && img.naturalWidth > 0)'), "launch screenshots load");
+  for (let i = 0; i < 100 && !await evaluate('[...document.querySelectorAll("img[src]")].every(img => img.complete && img.naturalWidth > 0)'); i++) await pause(50);
+  check(await evaluate('[...document.querySelectorAll("img[src]")].every(img => img.complete && img.naturalWidth > 0)'), "launch screenshots load");
   await evaluate(`document.querySelector('footer button[data-site-target="privacy.html#en"]').click()`);
   for (let i = 0; i < 100 && !await evaluate('location.pathname === "/privacy.html" && location.hash === "#en"'); i++) await pause(20);
   check(await evaluate('location.pathname === "/privacy.html" && location.hash === "#en"'), "launch privacy link works");
