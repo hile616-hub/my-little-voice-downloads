@@ -85,7 +85,8 @@ try{
         lang: document.documentElement.lang,
         direction: getComputedStyle(document.documentElement).direction,
         headings: document.querySelectorAll("h1").length,
-        alternate: [...document.querySelectorAll('link[rel="alternate"]')].map(a => [a.hreflang, a.href.split("/").at(-1)]),
+        alternate: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(a => [a.hreflang, a.href.split("/").at(-1)]),
+        markdown: document.querySelector('link[type="text/markdown"]')?.href.split("/").at(-1),
         canonical: document.querySelector('link[rel="canonical"]').href.split("/").at(-1),
         languageOptions: [...document.querySelectorAll(".language-options button")].map(button => [button.lang, button.dataset.siteTarget]),
         selected: [...document.querySelectorAll(".language-options [aria-current=page]")].map(button => button.dataset.siteTarget),
@@ -106,6 +107,7 @@ try{
     check(info.direction === (locale.code === "ar" ? "rtl" : "ltr"), "reading direction " + file);
     check(JSON.stringify(info.languageOptions) === JSON.stringify(routes) && info.selected.join() === file, "language menu " + file);
     check(JSON.stringify(info.alternate) === JSON.stringify([...routes, ["x-default", "app.html"]]) && info.canonical === file, "alternate URLs " + file);
+    check(info.markdown === file.replace(".html", ".md"), "localized Markdown guide " + file);
     check(info.privacy.length === 1 && info.privacy.every(target => target === "privacy.html#" + locale.code), "privacy chapter " + file);
     check(info.credits.join() === "voice-credits.html#" + locale.code, "voice credits chapter " + file);
     check(info.localTargets && info.uniqueIds, "section navigation " + file);
