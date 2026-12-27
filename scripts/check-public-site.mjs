@@ -219,11 +219,6 @@ try{
         && document.querySelectorAll("article").length === ${privacyLocales.length}
         && document.querySelectorAll("a, area").length === 0;
     })()`), "language coverage, Arabic deep link, and no clickable links on " + page);
-    const englishContact = page === "privacy.html" ? await evaluate(`(() => {
-      const address = document.querySelector("#en address");
-      const lines = Array.from(address.childNodes, node => node.textContent.trim());
-      return [lines.find(line => line.includes("@")), lines.find(line => line.startsWith("+"))];
-    })()`) : [];
     for (const locale of privacyLocales) {
       await chooseDocumentLanguage(locale.code);
       const chapter = await evaluate(`(() => {
@@ -245,8 +240,8 @@ try{
       check(!chapter.overflow, "document layout " + page + "#" + locale.code);
       if (page === "privacy.html") {
         check(chapter.headings === 7 && chapter.paragraphs >= 14, "privacy topics " + locale.code);
-        check(englishContact.every(value => value && chapter.contact.includes(value)), "privacy contact " + locale.code);
-        check(chapter.ageSignals === 1 && chapter.date === "2026-11-24", "policy disclosure and date " + locale.code);
+        check(chapter.contact === "helen_penjam@yahoo.com", "privacy contact " + locale.code);
+        check(chapter.ageSignals === 1 && chapter.date === "2026-12-27", "policy disclosure and date " + locale.code);
         for (const address of ["https://policies.google.com/privacy", "https://www.aki.ee", "https://hile616-hub.github.io/my-little-voice-downloads/privacy.html"]) {
           check(chapter.text.includes(address), "plain privacy address " + locale.code + " " + address);
         }
@@ -259,7 +254,7 @@ try{
     (notice) => [notice.dataset.notice, notice.textContent]
   )`);
   const noticeFiles = new Set(notices.map(([filename]) => filename));
-  check(notices.length === 12 && noticeFiles.size === 12
+  check(notices.length === 13 && noticeFiles.size === 13 && noticeFiles.has("LiteRT-2.1.6-LICENSE.txt")
     && noticeFiles.has("FastThaiG2P-NOTICE.txt") && noticeFiles.has("CC-BY-SA-4.0.txt")
     && noticeFiles.has("ONNXRuntime-1.32.0-MIT.txt")
     && await evaluate('document.querySelector("#runtime-notices").textContent.includes("ONNX Runtime Android 1.32.0")'), "original licence notices available");
